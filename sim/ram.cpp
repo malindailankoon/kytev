@@ -6,10 +6,10 @@ RAM::RAM() : mem(RAM_SIZE, 0) {}
 
 uint32_t RAM::read(uint32_t addr) const {
     if (addr < RAM_BASE || (addr+4)>RAM_BASE+RAM_SIZE) {
-        return -1;
+        throw std::out_of_range("error: ram address out of range");
     }
     if ((addr&0x00000003) > 0) {
-        return -3;
+        throw std::invalid_argument("error: address cannot have byte offsets");
     }
     uint32_t addr_abs = addr - RAM_BASE;
     uint32_t data_arr[4] = {mem[addr_abs], mem[addr_abs+1], mem[addr_abs+2], mem[addr_abs+3]};

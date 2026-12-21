@@ -69,7 +69,11 @@ Triggering your safety traps (below 0x80000000, past the end, 0xFFFFFFFC wrap-ar
 Bring back the updated ram.hpp, ram.cpp, test_ram.cpp, and your test printout once it runs—or paste any compiler/linker error if you get stuck.
 ```
 
-did the fixes to the ram.hpp and .cpp. will write the test_ram.cpp later.
+did the fixes to the ram.hpp and .cpp, and wrote a simple test_ram.cpp. compiling the setup using, 
+
+```g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror test_ram.cpp ram.cpp -o test_ram```
+
+well there are some errors in the read or write functions, when i read from the written memory locations i get 0xEF instead of 0xDEADBEEF. i'll work on this tomorrow. it's 11.15 rn.
 
 
 

@@ -3,6 +3,7 @@
 #include <vector> 
 #include <cstdint>
 #include <cstdio>
+#include <stdexcept>
 
 #define RAM_BASE 0x80000000
 #define RAM_SIZE 1048576
