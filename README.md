@@ -119,9 +119,9 @@ git push
 
 ## AI Usage Disclosure
 
-This project uses **Google Gemini (Neon)** strictly as a technical supervisor and code reviewer—not as a code generator. **All SystemVerilog RTL and C++ simulation code in this repository is hand-written by me.**
+This project uses **Google Gemini** as a technical supervisor, code reviewer, and tooling assistant. **All SystemVerilog processor RTL (`rtl/`) in this repository is 100% hand-written by me**, while AI assistance is limited to verification tooling, design feedback, and documentation.
 
-* **Project Motivation (Author):** The core goal of KyteV—building an incremental processor from scratch to understand how caches, branch prediction, and superscalar execution work in real hardware rather than abstract block diagrams, and quantitatively benchmarking each addition—is my own.
-* **Initial Setup & Tooling (AI-Advised):** Because this is my first time building a Verilator/Spike co-simulation environment and bare-metal RISC-V workflow, AI advised on the initial ISA scope (`RV32IM + Zicsr`), verification harness structure, and toolchain selection.
-* **Current Workflow (Bring-Up Phase):** While learning the verification infrastructure, AI provides plain-English behavioral specifications without code. I propose the implementation plan, write and debug all code myself, and use AI strictly for code review and catching hardware or verification bugs.
-* **Target Workflow (Independent Phase):** Once the harness is complete, I will make all architectural and implementation decisions independently—limiting AI usage to critiquing my designs, reviewing finished code, answering conceptual questions, and formatting non-technical documentation boilerplate (such as sections of this README).
+* **Project Motivation & Microarchitecture (Author):** The goal of KyteV—incrementally building a processor from scratch to understand caches, branch prediction, and superscalar execution in real hardware rather than abstract block diagrams, and quantitatively benchmarking each addition—is my own.
+* **Hardware RTL (`rtl/`):** All synthesizable SystemVerilog is designed, written, and debugged by me. AI is used strictly for critiquing architectural decisions, reviewing finished RTL, and answering conceptual questions—never for generating hardware code.
+* **Simulation & Verification Tooling (`sim/`):** Because this is my first Verilator/Spike co-simulation environment, AI advised on the initial ISA scope (`RV32IM + Zicsr`), toolchain selection, and Milestone 0 harness specifications. I draft the C++ testbench and memory components myself and use targeted AI-assisted patches and extensions on non-RTL harness code (such as bounds-checking and file-loading fixes in `ram.hpp`/`ram.cpp`) to avoid stalling on C++ boilerplate and keep engineering effort focused on CPU architecture.
+* **Documentation:** AI assists with polishing and formatting non-technical documentation boilerplate (such as sections of this README).

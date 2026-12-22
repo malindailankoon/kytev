@@ -1,27 +1,22 @@
-#pragma once 
+#pragma once
 
-#include <vector> 
+#include <vector>
 #include <cstdint>
 #include <cstdio>
-#include <stdexcept>
 
-#define RAM_BASE 0x80000000
-#define RAM_SIZE 1048576
-
+#define RAM_BASE 0x80000000U
+#define RAM_SIZE 1048576U
 
 class RAM {
     private:
         std::vector<uint8_t> mem;
-        // std::vector<uint8_t> mem(1048576,0);
-
 
     public:
         RAM();
 
-        uint32_t read(uint32_t addr) const;
+        int read(uint32_t addr, uint32_t& out_data) const;
 
         int write(uint32_t addr, uint32_t data, uint8_t wstrb);
 
         int load_bin(FILE *bin_file);
-
 };

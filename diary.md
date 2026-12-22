@@ -11,6 +11,32 @@ found some bugs in the code,
  - i'm a fucking retard. i implemented the writing by checking if each write strobe bit is 1 and if it is then to write the corresponding data to the corresponding offset from the address. but my dumbass wrote this in if-else if blocks so only the first bit in the wstrb is checked. all of the checking should be in if blocks. **this fixed the bug** check the 14:22 commit. 
 
 
+ well after getting feedback from gemini there are still some bugs. this is what it told:
+ 
+
+ >**Bugs Caught in `ram.cpp`**
+ >* **Unsigned wrap-around in bounds check (`read` / `write`):** Checking `(addr + 4) > RAM_BASE + RAM_SIZE` overflows 32-bit unsigned math on `0xFFFFFFFC` (`0xFFFFFFFC + 4 == 0x00000000`), letting an out-of-bounds aligned address slip past the guard and segfault. Need to rewrite the bounds math without adding to an untrusted `addr`.
+ >* **Dangling `else` in `write()`:** The `else { return -2; }` only attaches to the final `if` (bit 3 of `wstrb`), so every valid partial write where bit 3 is `0` (`sb`, lower `sh`) falsely returns an error. Also need to reject masks with upper bits (`> 0b1111`) set.
+ >* **Broken `load_bin()` logic:** Checking `read_bytes == RAM_SIZE` is backwards—it rejects normal programs smaller than 1 MB and silently truncates files larger than 1 MB. Also crashes if passed a `nullptr` `FILE*`; should take a file path string and handle open/size-check/close inside `RAM`.
+
+ >**Bugs & Gaps in `test_ram.cpp`**
+ >* **Copy-paste check bug:** Test 1.2 checked `x < 0` instead of `y < 0` (and Tests 4.1/4.2 printed `x` instead of `z`/`p`).
+ >* **Missing coverage:** Need tests for partial `wstrb` writes, `0xFFFFFFFC` wrap-around, in-bounds unaligned addresses (`0x80000002`, catching `std::invalid_argument`), exact 1-word boundaries (`RAM_BASE - 4`, `RAM_BASE + RAM_SIZE`), and loading a real RISC-V `.bin` compared against `objdump`.
+
+ >**Refactoring To-Do**
+ >* Unify error handling across `read()`, `write()`, and `load_bin()` (exceptions everywhere instead of mixing exceptions with magic return codes `-1..-4` and `1`).
+ >* Include the offending address in hex inside error messages.
+ >* Replace `#define RAM_BASE` / `RAM_SIZE` with `static constexpr uint32_t` constants inside `RAM`, and make RAM size configurable via the constructor (default 1 MB).
+
+ 
+i think i'm going to give up coding the virtual ram by myself. it's just so much coding and i don't want to waste my time doing this rather than coding the actual CPUs. because i only have around 6 months to get to multicore i can't waste my time handcoding every god damn thing to satisfy my ego. let's see what gemini will generate.
+
+ooh there are alot to learn going through the code that he generated.
+ - there is a difference between `addr > (RAM_BASE + RAM_SIZE - 4)` and `(addr + 4) > (RAM_BASE + RAM_SIZE)` in cpp. this is how gemini solved the overflow error. even though both of them are mathematically identical, `addr+4` will overflow for `addr=0xFFFFFFFC`.
+ - 
+
+
+
 ## 2026/12/21
 
 finished the ram.cpp and ram.hpp files for the virtual ram class. compiled them (without linking) to check any flaws. used the following command to do it,
