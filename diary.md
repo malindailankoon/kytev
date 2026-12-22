@@ -33,7 +33,8 @@ i think i'm going to give up coding the virtual ram by myself. it's just so much
 
 ooh there are alot to learn going through the code that he generated.
  - there is a difference between `addr > (RAM_BASE + RAM_SIZE - 4)` and `(addr + 4) > (RAM_BASE + RAM_SIZE)` in cpp. this is how gemini solved the overflow error. even though both of them are mathematically identical, `addr+4` will overflow for `addr=0xFFFFFFFC`.
- - 
+
+commited the ai gennerated virtual ram file on 16:18 commit. also got to know that git automatically tracks the date and time of the commits so no need to add the data and time to the commit message. it kinda looks cool tho so i'm gonna keep doing it. 
 
 
 
