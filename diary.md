@@ -3,6 +3,14 @@
 the latest entry is at the top. 
 
 
+## 2026/12/22
+
+found some bugs in the code, 
+ - the write strobe in the ram.cpp had `0x` instead of `0b` prefix. (bug still presists) 
+ - the checking of the specific bits in the write strobe used logical and operators, not the bitwise and. (but the bug still persists) 
+ - i'm a fucking retard. i implemented the writing by checking if each write strobe bit is 1 and if it is then to write the corresponding data to the corresponding offset from the address. but my dumbass wrote this in if-else if blocks so only the first bit in the wstrb is checked. all of the checking should be in if blocks. **this fixed the bug** check the 14:22 commit. 
+
+
 ## 2026/12/21
 
 finished the ram.cpp and ram.hpp files for the virtual ram class. compiled them (without linking) to check any flaws. used the following command to do it,

@@ -28,25 +28,26 @@ int RAM::write(uint32_t addr, uint32_t data, uint8_t wstrb) {
     }
     uint32_t abs_addr =  addr - RAM_BASE;
 
-    if (wstrb && 0x0000'0001) {
+    if ((wstrb & 0b0000'0001) == 0b0000'0001) {
         uint32_t data1 = (data) & 0X000000FF;
         mem[abs_addr] = static_cast<uint8_t>(data1);
     }
-    else if (wstrb && 0x0000'0010) {
+    if ((wstrb & 0b0000'0010) == 0b0000'0010) {
         uint32_t data2 = (data>>8) & 0X000000FF;
         mem[abs_addr+1] = static_cast<uint8_t>(data2);
     }
-    else if (wstrb && 0x0000'0100) {
+    if ((wstrb & 0b0000'0100) == 0b0000'0100) {
         uint32_t data3 = (data>>16) & 0X000000FF;
         mem[abs_addr+2] = static_cast<uint8_t>(data3);
     }
-    else if (wstrb && 0x0000'1000) {
+    if ((wstrb & 0b0000'1000) == 0b0000'1000) {
         uint32_t data4 = (data>>24) & 0X000000FF;
         mem[abs_addr+3] = static_cast<uint8_t>(data4);
     }
     else {
         return -2;
     }
+    
     
     return 1;
 }
