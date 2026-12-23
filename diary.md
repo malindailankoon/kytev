@@ -3,6 +3,99 @@
 the latest entry is at the top. 
 
 
+
+## 2026/12/23
+
+created a simple assembly file with three addi and add instructions. compiled them using the commands that gemini have me,
+
+1) `riscv64-unknown-elf-gcc -march=rv32im -mabi=ilp32 -nostdlib -Ttext=0x80000000 sw/test.s -o sw/test.elf` 
+
+ - `riscv64-unknown-elf-gcc`: this is the cross compiler, compiles inside x86 for riscv
+    - `unknown`: no vendor specific hardware.
+    - `elf`: it outputs a bare metal target, called an .elf file (Executable and Linkable Format), it's supposed to to have the machine code+headers+memory_addresses+label_names+debug_info. i'll check it out.
+ - `-march=rv32im`: the machine architecture, the ISA
+ - `-mabi=ilp32`: (Application Binary Interface). sets the software rules for data sizes and function calls. ilp32 means int, long, and pointers are all 32 bits wide (with no floating-point registers). Because the compiler defaults to 64-bit, leaving this out causes a mismatch error with rv32im.
+ - `-nostdlib` (No Standard Library): normally gcc adds startup code and C libraries onto the program, this prevents that since my cpu won't have an OS (yet).
+ - `-Ttext=0x80000000`: `.text` is the section where executable machine instructions live. this directive tells the linker that the program will reside in memory address starting at 0x80000000. this feels very wierd cuz this means the cpu will use normal addresses, and the virtual ram uses normal addresses and we add this in the middle sort of? gemini told me this is because we need to accomodate the Spike simulator. 
+ - `sw/test.s -o sw/test.elf`: Takes `sw/test.s` as the input assembly file and writes the output to `sw/test.elf`.
+
+
+when i ran it i got the following output:
+```
+/usr/lib/gcc/riscv64-unknown-elf/13.2.0/../../../riscv64-unknown-elf/bin/ld: warning: cannot find entry symbol _start; defaulting to 80000000
+```
+
+when the linker packages programs into .elf file, it looks for a `_start` label to identify where the execution starts, my assembly file had just three instructions and didn't have the label. i still got the .elf no problem
+
+gemini told to add the label in future programs to look clean, now the assembly file looks like this:
+
+```assembly
+.global _start
+_start:
+    addi x28, x0, 0x5
+    addi x29, x0, 0x9
+    add x30, x28, x29
+```
+
+ - `.global _start`: the .global makes the _start label visible to the linker. 
+
+
+
+
+
+2) `riscv64-unknown-elf-objcopy -O binary sw/test.elf sw/test.bin`
+
+ - the load_bin() function doesn't understand elf format. If you loaded test.elf directly, address 0x80000000 would contain the ELF header bytes (0x7F 'E' 'L' 'F') instead of your first instruction, and your CPU would try to execute garbage.
+ - `riscv64-unknown-elf-objcopy`: the program name
+ - `-O binary`: sets the output as just binary of the instructions i wrote. 
+
+
+ 
+
+
+3) `riscv64-unknown-elf-objdump -d sw/test.elf`
+ - this converts the contents of the .elf file into human readable format and prints it. 
+  - `d`: disassemble, Translates the machine code inside .text back into addresses, 32-bit hex words, and assembly instructions.
+
+running this have the following output:
+
+```
+sw/test.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+80000000 <_start>:
+80000000:       00500e13                li      t3,5
+80000004:       00900e93                li      t4,9
+80000008:       01de0f33                add     t5,t3,t4
+```
+
+this doesn't match the instructions i wrote, and i can't find this in the instruction green card. 
+
+these are what's called pseudo instructions, and li has two variants, one loads 12 bit immediates and the other 32 bits. since the numbers we added were smaller it uses the 12 bit one. 
+
+we can add a directive to not use these psuedoinstructions: `riscv64-unknown-elf-objdump -d -M no-aliases,numeric sw/test.elf`
+
+which outputs, 
+
+```
+sw/test.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+80000000 <_start>:
+80000000:       00500e13                addi    x28,x0,5
+80000004:       00900e93                addi    x29,x0,9
+80000008:       01de0f33                add     x30,x28,x29
+```
+
+
+ok, ran the test_ram.cpp with the .bin file and it works, now to start wiring the virtual ram to a systemverilog module over axi4-lite. i'll commit these things first, check out the 9:47 ish commit.
+
+
+
 ## 2026/12/22
 
 found some bugs in the code, 

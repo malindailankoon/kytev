@@ -1,6 +1,6 @@
 # kyte-V
 
-my magnum opes project. a risc v cpu that i will build to learn how different computer architecture concepts actually work in hardware. 
+my magnum opus project. a risc v cpu that i will build to learn how different computer architecture concepts actually work in hardware. 
 
 planning on implementing the  **RV32IM** ISA. will be verifying against the Spike simulator in Verilator. 
 
