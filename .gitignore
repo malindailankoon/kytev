@@ -1,4 +1,33 @@
-old_files/single_cycle/sim
+# Build output folders
 obj_dir/
+build/
+
+# C++ compiled artifacts
+*.o
+*.a
+*.d
+*.out
+
+# RISC-V compiled binaries and dumps
+*.elf
+*.bin
+*.hex
+*.dump
+*.map
+
+# Simulation waveforms and logs
+*.vcd
+*.fst
+*.log
+
+# Extensionless C++ executables built outside build/
+sim/my_program
+sim/test_ram
+test_ram
+
+# Personal / draft files
 README_sample.md
-sim/ram.o
+
+# Editor / OS junk
+.DS_Store
+*.swp
