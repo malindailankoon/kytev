@@ -3,6 +3,124 @@
 the latest entry is at the top. 
 
 
+## 2026/12/27 part 2
+
+thought i would make a seperate diary entry for slopmaxxing. 
+so gemini made the axi bridge wrapper. now working on running spike. 
+
+to make the cpu and spike stop at the same moment, going to use spike's built in **tohost** convention. 
+ - reserve a fixed address of `0x800FFF00` and label it as `tohost`
+ - when the bare metal program writes `1` to it, spike will see it as the program passed. and will exit. 
+ - verilator will also see this 1 and will stop simulation when the cpu writes to it.
+
+a link.ld file is created to map the labels into the actually memory, at least that's what i think, i'll look into it later.
+the assemby file was also modified to use this tohost method to stop the simulation.
+
+to build the assembly file with the link.ld: ran these
+```
+mkdir -p build
+riscv64-unknown-elf-gcc -march=rv32im -mabi=ilp32 -nostdlib -T sw/link.ld sw/test.s -o build/test.elf
+riscv64-unknown-elf-objcopy -O binary build/test.elf build/test.bin
+```
+
+the spike runs on the .elf file, not the .bin file of the firmware. this is because it needs to read the labels (like tohost)
+
+to run the spike ran this:
+```
+spike --isa=rv32im --priv=m --pc=0x80000000 -m0x80000000:0x100000 --log-commits --log=build/spike.log build/test.elf
+cat build/spike.log
+```
+
+meanings of the each options:
+ - `--priv=m`: Machine mode only (bare metal, no OS)
+ - `--pc=0x80000000`: Skips Spike's built-in boot ROM at `0x1000` and starts executing directly at `0x80000000`
+ - `-m0x80000000:0x100000`: Gives Spike the exact same 1 MB RAM layout as your RAM class (`0x80000000` to `0x800FFFFF`).
+ - `--log-commits --log=build/spike.log`: Records every finished instruction (PC, raw instruction hex, and which register or memory address changed) into build/spike.log.
+
+
+ running the spike command gave a spike log of 5000 lines, with the first few lines being:
+ ```
+core   0: 3 0x80000000 (0x00500e13) x28 0x00000005
+core   0: 3 0x80000004 (0x00900e93) x29 0x00000009
+core   0: 3 0x80000008 (0x01de0f33) x30 0x0000000e
+core   0: 3 0x8000000c (0x00100297) x5  0x8010000c
+core   0: 3 0x80000010 (0xef428293) x5  0x800fff00
+core   0: 3 0x80000014 (0x00100313) x6  0x00000001
+core   0: 3 0x80000018 (0x0062a023) mem 0x800fff00 0x00000001
+core   0: 3 0x8000001c (0x0000006f)
+core   0: 3 0x8000001c (0x0000006f)
+core   0: 3 0x8000001c (0x0000006f)
+ ```
+
+ and the rest of the lines just repeating that same `core   0: 3 0x8000001c (0x0000006f)`. this is because spike looks at the `tohost` every 5000 cycles. 
+
+ also got a python script sim/diff_trace.py to compare instructions executed between the spike and the cpu. 
+
+ to run it:
+
+ ```
+ python3 sim/diff_trace.py build/spike.log build/kytev.log
+ ```
+ 
+ right now it can be used to view a cleaned up version of the spike log:
+ ```
+python3 sim/diff_trace.py --dump build/spike.log
+ ```
+
+ to get a log from the cpu, the top level module needs these 5 debug wires from the actual cpu:
+ - `commit_valid` (1 bit): pulses 1 for 1 cycle whenever an instruction finishes.
+ - `commit_pc` (32 bits): the PC of that finished instruction.
+ - `commit_insn` (32 bits): the raw 32-bit machine code of that instruction.
+ - `commit_rd` (5 bits): destination register (0 if the instruction does not write a register, like sw, beq, or j).
+ - `commit_wdata` (32 bits): the value written to commit_rd.
+
+
+the testbench will check if `commit_valid` is 1 and if it is will log the data into a kytev.log
+
+also got generated a Makefile that automates the work,
+
+| Command | What It Does |
+| :--- | :--- |
+| `make sw` | Assembles `sw/test.s` into `build/test.elf` and `build/test.bin` |
+| `make disasm` | Prints the clean RISC-V disassembly of `build/test.elf` |
+| `make spike` | Runs Spike on `build/test.elf` and dumps the golden commits |
+| `make test-ram` | Compiles and runs `build/test_ram` against `build/test.bin` |
+| `make test-axi` | Builds Verilator into `build/obj_axi/` and runs `tb_axi_bridge` |
+| `make` (or `make all`) | Runs `test-ram`, `test-axi`, and `spike` in one go |
+| `make clean` | Wipes `build/`, old `obj_dir/`, and `sim/axi_bridge.vcd` |
+| `make spike TEST=add_test` | Runs any future `sw/add_test.s` without editing the `Makefile` |
+
+
+i have no idea how makefiles works so here are some of the things i learnt about it.
+
+makefiles are a way to run terminal commands smartly instead of just blindly running it usinga shell script. 
+
+every makefile is a collection of rules of the format:
+```
+target: prerequisite1 prerequisite2
+	command_to_run
+```
+- `target`: this is either the file i want to create the action i want to take if the conditions are met
+- `prerequisite<i>`: the input files that need to exist to run the target
+- `command_to_run`: the terminal command that turns the inputs into the output.
+
+make runs in a bit of a complex way, ima copy the notes that gemini gave. 
+when `make target` is run, make follows this 3 step loop.
+1. Check the inputs first: If a prerequisite has its own rule further up or down the file, Make jumps to that rule first. This creates a chain—running make test-axi automatically checks if build/test.bin needs rebuilding, which checks build/test.elf, which checks sw/test.s.
+2. Compare timestamps: Make checks the last-modified time of the target against its prerequisites.
+    - Target doesn't exist yet? Run the command.
+    - Any prerequisite is newer than the target (you edited a .cpp or .sv file)? Run the command.
+    - Target is already newer than every prerequisite? Skip it. (This is why Verilator doesn't recompile everything when you only edit sw/test.s.)
+3. No target typed (make): Running make by itself simply runs the very first rule in the file (in yours, that is all).
+
+some notable things:
+- have to use real TABs instead of spaces
+- `$@`: the output file on the left side of the colon
+- `$<`: the first input file on the right side of the colon
+- `TEST ?= test`: Sets TEST to test by default can override it when giving the command (`make spike TEST=my_loop`)
+- `| $(BUILD_DIR)`: Tells Make to create build/ if it does not exist yet
+- `.PHONY`: Tells Make that names like clean and spike are action commands, not actual files on disk.
+
 
 ## 2026/12/27
 
