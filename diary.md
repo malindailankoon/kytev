@@ -4,6 +4,23 @@ the latest entry is at the top.
 
 
 
+## 2026/12/27
+
+alright this is very hyprocritical but i need this verification platform that i'm building for another project so i'm going to have to make this verificaiton environemnt asap so going to use gemini to finish up the rest. this commit has the last things i did. 
+
+this is (hopefully) only for this sim stuff and the cpu designing i will do by myself. if not i'll be upfront as always, lol.
+
+
+
+## 2026/12/24
+
+going to start coding the axi4-lite interface between the virtual ram and the actual systemverilog.
+
+have to look into how the sxi4-lite protocol works actually. 
+
+
+
+
 ## 2026/12/23
 
 created a simple assembly file with three addi and add instructions. compiled them using the commands that gemini have me,
