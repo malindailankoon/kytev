@@ -122,6 +122,11 @@ some notable things:
 - `.PHONY`: Tells Make that names like clean and spike are action commands, not actual files on disk.
 
 
+AND with this i think the foundations of the isa verifier is done. i think. i'm going to add a tag here so i can use this projects content as a verifier for other projects. 
+
+
+
+
 ## 2026/12/27
 
 alright this is very hyprocritical but i need this verification platform that i'm building for another project so i'm going to have to make this verificaiton environemnt asap so going to use gemini to finish up the rest. this commit has the last things i did. 
