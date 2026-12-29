@@ -8,6 +8,8 @@ the latest entry is at the top.
 
 started coding the kytev core. thought it would be a good idea to start with a simple multicycle core. since there is no icache and dcache, the two memory ports will have to go through an arbiter to go to the axi master. coded up the ports to the top level module to get an understanding how the cpu will interact with the external world. might need to improve in the future cuz i have no idea is this enough. take a look on the (21:31) commit.
 
+coded the instruction fetch stage with its own fsm. it feeds to the inst_q and inst_valid_q register, they are sort of like pipeline registers. up next is the decode stage. will make the combinational logic for the decoder. have to decide if the decoding stage can be fully combinational or would pipelining it be better. 
+
 
 
 ## 2026/12/27 part 2
