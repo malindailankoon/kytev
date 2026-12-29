@@ -3,6 +3,13 @@
 the latest entry is at the top. 
 
 
+
+## 2026/12/29
+
+started coding the kytev core. thought it would be a good idea to start with a simple multicycle core. since there is no icache and dcache, the two memory ports will have to go through an arbiter to go to the axi master. coded up the ports to the top level module to get an understanding how the cpu will interact with the external world. might need to improve in the future cuz i have no idea is this enough. take a look on the (21:31) commit.
+
+
+
 ## 2026/12/27 part 2
 
 thought i would make a seperate diary entry for slopmaxxing. 

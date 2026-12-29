@@ -14,7 +14,6 @@ module reg_file(
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            // i'm not sure what to do here, i'ma just reset the entire buffer
             buff <= '0;
         end else begin
             if (wrt_en) begin
