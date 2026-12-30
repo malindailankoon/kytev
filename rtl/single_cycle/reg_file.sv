@@ -1,5 +1,5 @@
 module reg_file(
-    input logic clk, rst,
+    input logic clk,
     input logic [4:0] rs1_addr, rs2_addr,
     output logic [31:0] rs1, rs2,
     input logic [4:0] rd_addr, 
@@ -9,19 +9,13 @@ module reg_file(
 
     logic [31:0] buff [0:31];
 
-    assign rs1 = buff[rs1_addr];
-    assign rs2 = buff[rs2_addr];
+    assign rs1 = (rs1_addr == 5'd0) ? 32'd0 : buff[rs1_addr];
+    assign rs2 = (rs2_addr == 5'd0) ? 32'd0 : buff[rs2_addr];
 
     always_ff @(posedge clk) begin
-        if (rst) begin
-            buff <= '0;
-        end else begin
-            if (wrt_en) begin
-                buff[rd_addr] <= rd_data;
-            end else begin
-                buff[rd_addr] <= buff[rd_addr];
-            end
-        end
+        if (wrt_en && (rd_addr != 5'd0)) begin
+            buff[rd_addr] <= rd_data;
+        end 
     end    
 
 endmodule

@@ -8,6 +8,9 @@ the latest entry is at the top.
 started coding the decoder, my initial cpu will support 40 instructions of the rv32i isa. coded the logic that identifies each of those instructions. not i will go to the datapath and add instruction support one by one. check the commit (6:26) for progress so far.
 
 
+ok had the most boring coding sessions today. even watched a film while coding. finished the decoder and the datapath upto and including the decode stage. did get some feedback hints from gemini cuz i felt so lost, and it told me to do full checks of the bitfields of the instructions during decode becuase it will help when extensions are added. also need a way to output something when an invalid instruction is detected. have to implement that still. this is mind numbing ngl. check out commit (21:55)
+
+
 
 ## 2026/12/29
 

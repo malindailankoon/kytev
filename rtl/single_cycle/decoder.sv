@@ -1,25 +1,36 @@
-module decoder(
+module decoder import kytev_pkg::*; (
     input logic [31:0] inst,
+    input logic inst_valid,
 
     output logic [4:0] rs1, rs2, rd,
     output logic [31:0] imm,
+    output logic use_imm,
+    output logic [3:0] alu_op,
+    output alu_src_a_e alu_src_a,
+    output logic reg_write, mem_read, mem_write,
+    output logic [2:0] funct3
+
 );
 
-    localparam OP_REG = 7'b0110011;
-    localparam OP_IMM = 7'b0010011;
-    localparam OP_AUIPC = 7'b0010111;
-    localparam OP_STORE = 7'b0100011;
-    localparam OP_LOAD = 7'b0000011;
-    localparam OP_BRNCH = 7'b1100011;
-    localparam OP_JALR = 7'b1100111;
-    localparam OP_JAL = 7'b1101111;
-    localparam OP_LUI = 7'b0110111;
-    localparam OP_FNCE = 7'b0001111;
-    localparam OP_ECLL = 7'b1110011;
+    localparam logic [6:0] OP_REG = 7'b0110011;
+    localparam logic [6:0] OP_IMM = 7'b0010011;
+    localparam logic [6:0] OP_AUIPC = 7'b0010111;
+    localparam logic [6:0] OP_STORE = 7'b0100011;
+    localparam logic [6:0] OP_LOAD = 7'b0000011;
+    localparam logic [6:0] OP_BRNCH = 7'b1100011;
+    localparam logic [6:0] OP_JALR = 7'b1100111;
+    localparam logic [6:0] OP_JAL = 7'b1101111;
+    localparam logic [6:0] OP_LUI = 7'b0110111;
+    localparam logic [6:0] OP_FNCE = 7'b0001111;
+    localparam logic [6:0] OP_SYS = 7'b1110011;
+
+
 
 
     logic [2:0] f3;
     logic [6:0] f7;
+
+    
 
     always_comb begin
 
@@ -28,74 +39,114 @@ module decoder(
         rs2 = inst[24:20];
         f3 = inst[14:12];
         f7 = inst[31:25]; 
+        funct3 = f3;
         imm = '0;
+        use_imm = 1'b0;
+        alu_op = ALU_ADD;
+        alu_src_a = SRC_A_RS1;
+        reg_write = 1'b0;
+        mem_read = 1'b0;
+        mem_write = 1'b0;
 
         case (inst[6:0])
-            OP_ECLL: begin
-                case (f3) 
-                    3'b000: begin
-                        if (inst[31:20]==12'h000) begin
-                            // ecall
-                        end else if (inst[31:20]==12'h001) begin
-                            // ebrk
-                        end
-                    end
-                endcase
-            end
 
             OP_FNCE: begin
                 case (f3) 
                     3'b000: begin
                         // fence
                     end
+
+                    defalut: ;
                 endcase
             end
 
             OP_LUI: begin
                 // lui
+                imm = {inst[31:12], 12'b0};
+                alu_op = ALU_ADD;
+                alu_src_a = SRC_A_ZERO;
+                use_imm = 1'b1;
+                reg_write = 1'b1;
+                
             end
 
             OP_REG: begin
                 case (f3) 
                     3'b000: begin
-                        if (inst[30]) begin
+                        if (f7 == 7'b0100000) begin
                             // sub
-                        end else begin
+                            alu_op = ALU_SUB;
+                            reg_write = 1'b1;
+
+                        end else if (f7 == 7'b0000000) begin
                             // add
+                            alu_op = ALU_ADD;
+                            reg_write = 1'b1;
                         end
                     end
 
                     3'b001: begin
                         // sll 
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_SLL;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b010: begin
                         // slt 
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_SLT;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b011: begin
                         // sltu 
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_SLTU;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b100: begin
                         // xor 
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_XOR;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b101: begin
-                        if (inst[30]) begin
+                        if (f7 == 7'b0100000) begin
                             // sra 
-                        end else begin
+                            alu_op = ALU_SRA;
+                            reg_write = 1'b1;
+                        end else if (f7 == 7'b0000000) begin
                             // srl
+                            alu_op = ALU_SRL;
+                            reg_write = 1'b1;
                         end
                     end
 
                     3'b110: begin
                         // or
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_OR;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b111: begin
                         // and
+                        if (f7 == 7'b0000000) begin
+                            alu_op = ALU_AND;
+                            reg_write = 1'b1;
+                        end
+
                     end
+
+                    defalut: ;
                 endcase
 
             end
@@ -105,39 +156,70 @@ module decoder(
                 case (f3) 
                     3'b000: begin
                         // addi
+                        use_imm = 1'b1;
+                        alu_op = ALU_ADD;
+                        reg_write = 1'b1;
                     end
 
                     3'b001: begin
                         // slli
+                        if (f7 == 7'b0000000) begin
+                            use_imm = 1'b1;
+                            alu_op = ALU_SLL;
+                            reg_write = 1'b1;
+                        end
                     end
 
                     3'b010: begin
                         // slti
+                        use_imm = 1'b1;
+                        alu_op = ALU_SLT;
+                        reg_write = 1'b1;
                     end
 
                     3'b011: begin
                         // sltiu 
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        alu_op = ALU_SLTU;
                     end
 
                     3'b100: begin
                         // xori 
+                        use_imm = 1'b1;
+                        alu_op = ALU_XOR;
+                        reg_write = 1'b1;
                     end
 
                     3'b101: begin
-                        if (inst[30]) begin
+                        if (f7 == 7'b0000000) begin
                             // srli
-                        end else begin
+                            use_imm = 1'b1;
+                            alu_op = ALU_SRL;
+                            reg_write = 1'b1;
+                        end else if (f7 == 7'b0100000) begin
                             // slli
+                            use_imm = 1'b1;
+                            alu_op = ALU_SLL;
+                            reg_write = 1'b1;
                         end
                     end
 
                     3'b110: begin
                         // ori
+                        use_imm = 1'b1;
+                        alu_op = ALU_OR;
+                        reg_write = 1'b1;
                     end
 
                     3'b111: begin
                         // andi
+                        use_imm = 1'b1;
+                        alu_op = ALU_AND;
+                        reg_write = 1'b1;
                     end
+
+                    defalut: ;
                 endcase
                 
             end
@@ -145,6 +227,11 @@ module decoder(
             OP_AUIPC: begin
                 imm = {inst[31:12], 12'b0}
                 // auipc
+                alu_op = ALU_ADD;
+                alu_src_a = SRC_A_PC;
+                use_imm = 1'b1;
+                reg_write = 1'b1;
+
             end
 
             OP_STORE: begin
@@ -152,15 +239,26 @@ module decoder(
                 case (f3) 
                     3'b000: begin
                         // sb
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        mem_write = 1'b1;
                     end
 
                     3'b001: begin
                         // sh
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        mem_write = 1'b1;
                     end
 
                     3'b010: begin
                         // sw
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        mem_write = 1'b1;
                     end
+
+                    defalut: ;
                 endcase
             end
 
@@ -169,22 +267,43 @@ module decoder(
                 case (f3) 
                     3'b000: begin
                         // lb
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        mem_read = 1'b1;
+
                     end
 
                     3'b001: begin
                         // lh
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        mem_read = 1'b1;
                     end
 
                     3'b010: begin
                         // lw
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        mem_read = 1'b1;
                     end
 
                     3'b100: begin
                         // lbu
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        mem_read = 1'b1;
                     end
 
                     3'b101: begin
                         // lhu
+                        alu_op = ALU_ADD;
+                        use_imm = 1'b1;
+                        reg_write = 1'b1;
+                        mem_read = 1'b1;
                     end
                 endcase
             end
@@ -229,10 +348,18 @@ module decoder(
                 // jalr
             end
 
-            default: begin
-                
+            OP_FNCE: begin
 
             end
+
+            OP_SYS: begin
+                if (funct3 == 3'b000 && (inst[31:20] == 12'h000 || inst[31:20] == 12'h001)) begin
+
+                end
+            end
+
+
+            default: ;
         endcase
     end
 
