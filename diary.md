@@ -3,6 +3,11 @@
 the latest entry is at the top. 
 
 
+## 2026/12/30
+
+started coding the decoder, my initial cpu will support 40 instructions of the rv32i isa. coded the logic that identifies each of those instructions. not i will go to the datapath and add instruction support one by one. check the commit (6:26) for progress so far.
+
+
 
 ## 2026/12/29
 
